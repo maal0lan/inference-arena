@@ -115,6 +115,7 @@ def analyze_message():
     data = request.get_json(force=True) or {}
     text = data.get("text", "").strip()
     threshold = data.get("threshold")
+    use_heuristics = bool(data.get("use_heuristics", True))
 
     if not text:
         return jsonify({"error": "Text is empty"}), 400
@@ -130,7 +131,14 @@ def analyze_message():
     latency_ms = round((time.time() - t0) * 1000, 1)
 
     # Apply heuristic post-processing on top of raw model output
-    post = postprocess(res, text)
+    post = postprocess(res, text) if use_heuristics else {
+        "is_cyberbullying": bool(res.is_cyberbullying),
+        "label": res.label,
+        "score": float(res.score),
+        "confidence": float(res.confidence),
+        "raw_model_score": float(res.score),
+        "heuristic_applied": False,
+    }
 
     # Use ALL category scores (not just top-5 from package)
     # Re-run a full predict to get all scores — package only returns top 5
@@ -185,6 +193,7 @@ def batch_endpoint():
     data = request.get_json(force=True) or {}
     texts = data.get("texts", [])
     threshold = data.get("threshold")
+    use_heuristics = bool(data.get("use_heuristics", True))
     if not texts or not isinstance(texts, list):
         return jsonify({"error": "texts must be a non-empty list"}), 400
     try:
@@ -196,7 +205,13 @@ def batch_endpoint():
     latency_ms = round((time.time() - t0) * 1000, 1)
     output = []
     for r in results:
-        post = postprocess(r, r.text)
+        post = postprocess(r, r.text) if use_heuristics else {
+            "is_cyberbullying": bool(r.is_cyberbullying),
+            "label": r.label,
+            "score": float(r.score),
+            "confidence": float(r.confidence),
+            "heuristic_applied": False,
+        }
         output.append({
             "text": r.text,
             "cleaned_text": r.cleaned_text,
