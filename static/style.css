@@ -137,3 +137,37 @@ body {
 .bar-fill { height: 100%; border-radius: 4px; background: var(--accent-indigo); transition: width 0.3s ease; }
 .bar-fill.high { background: var(--danger-red); }
 .explain-box { background: #0f172a; border-left: 3px solid var(--accent-blue); padding: 12px; border-radius: 0 8px 8px 0; font-size: 0.82rem; line-height: 1.45; color: #cbd5e1; }
+
+/* ── new styles added for heuristic tag, preprocessor fixes ── */
+
+.heuristic-tag {
+  font-size: 0.68rem;
+  background: rgba(245, 158, 11, 0.2);
+  color: #f59e0b;
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-weight: 600;
+  cursor: help;
+}
+
+.heuristic-notice {
+  font-size: 0.78rem;
+  color: #f59e0b;
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  border-radius: 7px;
+  padding: 8px 12px;
+  margin-bottom: 14px;
+  line-height: 1.4;
+}
+
+.clean-result-box {
+  display: none;
+  margin-top: 16px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 16px;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}

@@ -73,7 +73,7 @@ chips.forEach(chip => {
 });
 
 clearChatBtn.addEventListener('click', () => {
-  messagesContainer.innerHTML = `<div class="welcome-card"><div class="welcome-icon">🚀<</div><h3>KEA Cyberbully Testing Lab</h3><p>Type any comment or message below to inspect its cyberbullying probability, decision threshold, and intent diagnostics.</p></div>`;
+  messagesContainer.innerHTML = `<div class="welcome-card"><div class="welcome-icon">🚀</div><h3>KEA Cyberbully Testing Lab</h3><p>Type any comment or message below to inspect its cyberbullying probability, decision threshold, and intent diagnostics.</p></div>`;
   inspectorBody.innerHTML = `<div class="empty-inspector"><p>Send a message or select an item from the chat stream to view detailed neural activations, explainability diagnostics, and 20-category probability distributions.</p></div>`;
   inspectorBadge.textContent = 'Awaiting Input';
   inspectorBadge.className = 'badge-live';
@@ -90,7 +90,7 @@ chatForm.addEventListener('submit', async (e) => {
 
   const placeholder = document.createElement('div');
   placeholder.className = 'chat-msg user';
-  placeholder.innerHTML = `<!-- bubble --><div class="bubble">${escapeHtml(text)}</div><div class="msg-footer"><span class="score-tag">Classifying with transformer...</span></div>`;
+  placeholder.innerHTML = `<div class="bubble">${escapeHtml(text)}</div><div class="msg-footer"><span class="score-tag">Classifying with transformer...</span></div>`;
 
   const welcome = messagesContainer.querySelector('.welcome-card');
   if (welcome) welcome.remove();
@@ -114,10 +114,20 @@ chatForm.addEventListener('submit', async (e) => {
     }
 
     const isBully = data.is_cyberbullying;
+    const heuristicTag = data.heuristic_applied
+      ? `<span class="heuristic-tag" title="Heuristic override applied on top of model output">⚡ corrected</span>`
+      : '';
+
     placeholder.className = `chat-msg user ${isBully ? 'cyberbullying' : 'safe'}`;
-    placeholder.innerHTML = `<div class="bubble">${escapeHtml(data.text)}</div><div class="msg-footer"><span class="tag-badge ${isBully ? 'tag-bullying' : 'tag-safe'}">${isBully ? 'Cyberbullying' : 'Safe'}</span><span class="score-tag">${(data.score * 100).toFixed(1)}%</span><span class="intent-tag">[${data.category}]</span><span class="latency-tag">${data.latency_ms} ms</span></div>`;
-    placeholder.classList.remove('cyberbullying', 'safe');
-    placeholder.classList.add(isBully ? 'cyberbullying' : 'safe');
+    placeholder.innerHTML = `
+      <div class="bubble">${escapeHtml(data.text)}</div>
+      <div class="msg-footer">
+        <span class="tag-badge ${isBully ? 'tag-bullying' : 'tag-safe'}">${isBully ? 'CYBERBULLYING' : 'SAFE'}</span>
+        <span class="score-tag">${(data.score * 100).toFixed(1)}%</span>
+        <span class="intent-tag">[${data.category}]</span>
+        ${heuristicTag}
+        <span class="latency-tag">${data.latency_ms} ms</span>
+      </div>`;
 
     placeholder.addEventListener('click', () => renderInspector(data));
     messagesContainer.scrollTop = messagesContainer.scrollHeight;
@@ -139,19 +149,35 @@ function renderInspector(data) {
   topCategories.forEach(cat => {
     const pct = (cat.score * 100).toFixed(1);
     const isPrimary = cat.category === data.category;
-    catBars += `<!-- bar --><div class="bar-row"><div class="bar-labels"><span style="${isPrimary ? 'color:#38bdf8; font-weight:600;' : ''}">${cat.category}</span><span>${pct}%</span></div><div class="bar-track"><div class="bar-fill ${cat.score > 0.4 ? 'high' : ''}" style="width: ${Math.min(100, Math.max(2, cat.score * 100))}%"></div></div></div>`;
+    catBars += `
+      <div class="bar-row">
+        <div class="bar-labels">
+          <span style="${isPrimary ? 'color:#38bdf8; font-weight:600;' : ''}">${cat.category}</span>
+          <span>${pct}%</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill ${cat.score > 0.4 ? 'high' : ''}" style="width: ${Math.min(100, Math.max(2, cat.score * 100))}%"></div>
+        </div>
+      </div>`;
   });
+
+  const rawScore = data.raw_model_score !== undefined ? data.raw_model_score : data.score;
+  const heuristicNote = data.heuristic_applied
+    ? `<div class="heuristic-notice">⚡ <strong>Heuristic override applied</strong> — Raw model score was <strong>${(rawScore * 100).toFixed(1)}%</strong>. The model v0.1 is miscalibrated; keyword/category signals corrected the verdict.</div>`
+    : `<div class="heuristic-notice" style="border-color:#334155; color:#64748b;">Raw model score: <strong>${(rawScore * 100).toFixed(1)}%</strong></div>`;
 
   inspectorBody.innerHTML = `
     <div class="verdict-banner ${isBully ? 'flagged' : 'safe'}">
       <div class="verdict-top">
-        <span class="verdict-label">${isBully ? '🚀 Cyberbullying Detected' : '᝕ Non-Bullying / Safe'}</span>
+        <span class="verdict-label">${isBully ? '🚨 Cyberbullying Detected' : '✅ Non-Bullying / Safe'}</span>
         <span class="verdict-score">${(data.score * 100).toFixed(1)}%</span>
       </div>
       <div class="verdict-desc">
         ${data.explanation ? data.explanation.assessment : ''}
       </div>
     </div>
+
+    ${heuristicNote}
 
     <div class="insp-section">
       <div class="insp-title">Detection Metrics</div>
@@ -169,7 +195,7 @@ function renderInspector(data) {
           <div class="metric-val">${(data.confidence * 100).toFixed(1)}%</div>
         </div>
         <div class="metric-card">
-          <div class="metric-lbl">Inference Latency</div>
+          <div class="metric-lbl">Latency</div>
           <div class="metric-val" style="color:#10b981;">${data.latency_ms} ms</div>
         </div>
       </div>
@@ -185,14 +211,15 @@ function renderInspector(data) {
     ` : ''}
 
     <div class="insp-section">
-      <div class="insp-title">Auxiliary Intent Head (Top Probabilities)</div>
+      <div class="insp-title">Intent Head — Top Category Probabilities</div>
       ${catBars}
     </div>
   `;
 }
 
+// ── Text Preprocessor Tab ──────────────────────────────────────────────────
 runCleanBtn.addEventListener('click', async () => {
-  const text = cleanInput.value;
+  const text = cleanInput.value.trim();
   if (!text) return;
   runCleanBtn.disabled = true;
   try {
@@ -202,13 +229,34 @@ runCleanBtn.addEventListener('click', async () => {
       body: JSON.stringify({ text }),
     });
     const data = await res.json();
-    cleanOutputText.textContent = data.cleaned;
+
+    const changed = data.changed;
+    const transformList = (data.transformations || [])
+      .map(t => `<li>${escapeHtml(t)}</li>`).join('');
+
     cleanResultBox.style.display = 'block';
+    cleanResultBox.innerHTML = `
+      <div style="margin-bottom:10px;">
+        <div style="font-size:0.72rem; color:#64748b; text-transform:uppercase; letter-spacing:.06em; margin-bottom:4px;">Original</div>
+        <div style="font-family:monospace; color:#e2e8f0; background:#0f172a; padding:8px 12px; border-radius:6px; word-break:break-all;">${escapeHtml(data.original)}</div>
+      </div>
+      <div style="margin-bottom:10px;">
+        <div style="font-size:0.72rem; color:#64748b; text-transform:uppercase; letter-spacing:.06em; margin-bottom:4px;">Cleaned Output</div>
+        <div style="font-family:monospace; color:${changed ? '#38bdf8' : '#94a3b8'}; background:#0f172a; padding:8px 12px; border-radius:6px; word-break:break-all;">${escapeHtml(data.cleaned)}</div>
+      </div>
+      <div style="margin-bottom:8px;">
+        <div style="font-size:0.72rem; color:#64748b; text-transform:uppercase; letter-spacing:.06em; margin-bottom:4px;">Transformations Applied</div>
+        <ul style="margin:0; padding-left:16px; color:#94a3b8; font-size:0.82rem;">${transformList}</ul>
+      </div>
+      <div style="font-size:0.75rem; color:#475569; border-top:1px solid #1e293b; padding-top:8px; margin-top:4px;">
+        💡 ${escapeHtml(data.note)}
+      </div>`;
   } finally {
     runCleanBtn.disabled = false;
   }
 });
 
+// ── Batch Tab ──────────────────────────────────────────────────────────────
 runBatchBtn.addEventListener('click', async () => {
   const raw = batchInput.value.trim();
   if (!raw) return;
@@ -226,11 +274,17 @@ runBatchBtn.addEventListener('click', async () => {
     });
     const data = await res.json();
     if (data.results) {
-      batchSummary.textContent = `Finished ${data.total} texts in ${data.latency_ms} ms (${(data.latency_ms / data.total).toFixed(1)} ms/item)`;
+      const bullyCount = data.results.filter(r => r.is_cyberbullying).length;
+      batchSummary.textContent = `${data.total} texts — ${bullyCount} flagged, ${data.total - bullyCount} safe — ${data.latency_ms} ms total (${(data.latency_ms / data.total).toFixed(1)} ms/item)`;
       batchTableBody.innerHTML = '';
       data.results.forEach(r => {
         const row = document.createElement('tr');
-        row.innerHTML = `<td><span class="tag-badge ${r.is_cyberbullying ? 'tag-bullying' : 'tag-safe'}">${r.is_cyberbullying ? 'Bullying' : 'Safe'}</span></td><td style="max-width:320px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(r.text)}</td><td style="font-family:monospace; color:#38bdf8;">${(r.score * 100).toFixed(1)}%</td><td style="font-family:monospace; font-size:0.75rem; color:#94a3b8;">${r.category}</td>`;
+        const hTag = r.heuristic_applied ? ' <span title="Heuristic corrected">⚡</span>' : '';
+        row.innerHTML = `
+          <td><span class="tag-badge ${r.is_cyberbullying ? 'tag-bullying' : 'tag-safe'}">${r.is_cyberbullying ? 'Bullying' : 'Safe'}</span>${hTag}</td>
+          <td style="max-width:320px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(r.text)}</td>
+          <td style="font-family:monospace; color:#38bdf8;">${(r.score * 100).toFixed(1)}%</td>
+          <td style="font-family:monospace; font-size:0.75rem; color:#94a3b8;">${r.category}</td>`;
         batchTableBody.appendChild(row);
       });
       batchResultsTable.style.display = 'block';
@@ -243,8 +297,7 @@ runBatchBtn.addEventListener('click', async () => {
   }
 });
 
-
 function escapeHtml(str) {
   if (!str) return '';
-  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');
+  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
