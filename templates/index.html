@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KEA Cyberbully - Live Testing & Moderation Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="app-container">
+    <header class="navbar">
+      <div class="brand">
+        <div class="logo-shield">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <div class="brand-info">
+          <div class="brand-title">kea-cyberbully <span class="badge-ver">v0.1.0</span></div>
+          <div class="brand-sub">Multi-Task Transformer Neural Moderation & Intent Diagnostics</div>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div class="stat-pill">
+          <span class="dot online"></span>
+          <span>Engine Active</span>
+        </div>
+        <div class="threshold-box">
+          <label for="thresholdSlider">Decision Threshold: <strong id="thresholdVal">0.23</strong></label>
+          <input type="range" id="thresholdSlider" min="0.05" max="0.95" step="0.01" value="0.23">
+        </div>
+        <button id="clearChatBtn" class="btn-ghost" title="Clear chat history">Clear</button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <section class="chat-panel">
+        <div class="tabs-bar">
+          <button class="tab-btn active" data-tab="live-chat">Interactive Chat Feed</button>
+          <button class="tab-btn" data-tab="preprocessor-tab">Text Preprocessor</button>
+          <button class="tab-btn" data-tab="batch-tab">Batch Playground</button>
+        </div>
+
+        <div id="tab-live-chat" class="tab-pane active">
+          <div class="preset-bar">
+            <span class="preset-label">Test Samples:</span>
+            <div class="preset-chips">
+              <button class="chip" data-text="You did such a wonderful job on this project! Keep going!">Positive Praise</button>
+              <button class="chip chip-danger" data-text="You are such an ugly idiot, nobody wants you here.">Targeted Bullying</button>
+              <button class="chip chip-warning" data-text="Haha omg you fool, you forgot your keys again :joy:">Friendly Sarcasm</button>
+              <button class="chip" data-text="I feel so exhausted and tired of everything today...">Self-Venting</button>
+              <button class="chip chip-danger" data-text="Watch your back, you're not safe anymore">Threat</button>
+              <button class="chip chip-purple" data-text="Ypu @`$sh0le go away">Leetspeak</button>
+            </div>
+          </div>
+
+          <div class="messages-scroll" id="messagesContainer">
+            <div class="welcome-card">
+              <div class="welcome-icon">🚀</div>
+              <h3>KEA Cyberbully Testing Laboratory</h3>
+              <p>Type any message, social comment, or slang below. The transformer model will detect toxicity, probability, and categorize its exact intent.</p>
+            </div>
+          </div>
+
+          <div class="input-container">
+            <form id="chatForm" class="chat-form">
+              <div class="input-wrapper">
+                <textarea id="messageInput" rows="2" placeholder="Type a message to test... (Enter to send, Shift+Enter for new line)" autofocus></textarea>
+                <div class="input-actions">
+                  <span id="charCount" class="char-count">0 chars</span>
+                  <button type="submit" id="sendBtn" class="btn-send">
+                    <span>Send & Analyze</span>
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div id="tab-preprocessor-tab" class="tab-pane">
+          <div class="tool-wrapper">
+            <h3>Social Media Text Cleaner (cyberbully.clean_text)</h3>
+            <p class="tool-desc">Tests URL masking, mentions, hashtags, emojis, leetspeak, and normalization.</p>
+            <div class="form-group">
+              <label>Raw Text</label>
+              <textarea id="cleanInput" rows="4" placeholder="Hey @user99 check this https://example.com #loser :joy: y0u @$sh0le"></textarea>
+            </div>
+            <button id="runCleanBtn" class="btn-primary">Clean & Normalize</button>
+            <div id="cleanResultBox" class="clean-result-box" style="display:none;">
+              <label>Normalized Output:</label>
+              <pre id="cleanOutputText"></pre>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-batch-tab" class="tab-pane">
+          <div class="tool-wrapper">
+            <h3>Batch Classification (detector.predict(texts, batch_size=32))</h3>
+            <p class="tool-desc">Paste multiple sentences (each on a new line) to run batch inference and compare results.</p>
+            <div class="form-group">
+              <label>Texts (One per line)</label>
+              <textarea id="batchInput" rows="6">Great job team!
+You are an idiot and a loser
+Can you please review this PR?
+You are so pathetic lmao
+neighbours keep talking about this</textarea>
+            </div>
+            <button id="runBatchBtn" class="btn-primary">Run Batch Evaluation</button>
+            <div id="batchResultsTable" style="display:none; margin-top: 20px;">
+              <div id="batchSummary" class="batch-summary"></div>
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Status</th>
+                    <th>Text</th>
+                    <th>Score</th>
+                    <th>Top Category</th>
+                  </tr>
+                </thead>
+                <tbody id="batchTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="inspector-panel">
+        <div class="inspector-header">
+          <h3>Model Diagnostics</h3>
+          <span class="badge-live" id="inspectorBadge">Awaiting Input</span>
+        </div>
+        <div class="inspector-body" id="inspectorBody">
+          <div class="empty-inspector">
+            <p>Send a message or click any chat bubble to inspect its neural activations, probability curves, and explainability diagnostics.</p>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+  <script src="/static/main.js"></script>
+</body>
+</html>
